@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Candy Crush PRO MAX</title>
+
+<style>
+body{
+margin:0;
+background:radial-gradient(circle,#0f0a24,#05060f);
+display:flex;
+justify-content:center;
+align-items:center;
+height:100vh;
+font-family:Arial;
+color:white;
+overflow:hidden;
+}
+
+.game{
+width:100%;
+max-width:420px;
+aspect-ratio:9/16;
+display:flex;
+flex-direction:column;
+align-items:center;
+justify-content:center;
+}
+
+#info{
+display:flex;
+gap:10px;
+font-size:12px;
+margin:10px;
+flex-wrap:wrap;
+justify-content:center;
+}
+
+.grid{
+display:grid;
+grid-template-columns:repeat(8,1fr);
+grid-template-rows:repeat(8,1fr);
+width:360px;
+gap:3px;
+background:rgba(0,0,0,0.4);
+padding:10px;
+border-radius:15px;
+}
+
+.cell{
+aspect-ratio:1/1;
+display:flex;
+align-items:center;
+justify-content:center;
+font-size:24px;
+border-radius:8px;
+background:rgba(255,255,255,0.06);
+transition:transform 0.15s ease, opacity 0.2s ease;
+touch-action:none;
+position:relative;
+}
+
+.pop{
+animation:pop 0.25s ease forwards;
+}
+
+@keyframes pop{
+0%{transform:scale(1);}
+50%{transform:scale(1.6);}
+100%{transform:scale(0);opacity:0;}
+}
+
+.particle{
+position:absolute;
+width:6px;
+height:6px;
+border-radius:50%;
+background:yellow;
+animation:fly 0.5s ease-out forwards;
+}
+
+@keyframes fly{
+to{
+transform:translate(var(--x),var(--y));
+opacity:0;
+}
+}
+
+button{
+margin:5px;
+padding:8px 12px;
+border:none;
+border-radius:10px;
+background:#ffcc00;
+font-weight:bold;
+cursor:pointer;
+}
+</style>
+</head>
+
+<body>
+
+<div class="game">
+
+<h2>🍬 CANDY PRO MAX</h2>
+
+<div id="info">
+<div>⭐ <span id="score">0</span></div>
+<div>🏆 L<span id="level">1</span></div>
+<div>🎯 <span id="target">400</span></div>
+<div>🎮 <span id="moves">20</span></div>
+<div>🔥 x<span id="combo">1</span></div>
+</div>
+
+<div class="grid" id="grid"></div>
+
+</div>
+
+<script>
+
+/* =========================
+   🧠 LEVEL SYSTEM
+========================= */
+
+let level = parseInt(localStorage.getItem("level")) || 1;
+
+function getLevelData(lvl){
+return {
+target: 400 + (lvl-1)*250,
+moves: Math.max(12, 20 - Math.floor(lvl/3))
+};
+}
+
+let data = getLevelData(level);
+
+let score = 0;
+let target = data.target;
+let moves = data.moves;
+let combo = 1;
+
+/* =========================
+   🎮 GAME CORE
+========================= */
+
+const size = 8;
+const candies = ["🍬","🍭","🍫","🍇","🍎","🍒","🍉"];
+
+let grid = document.getElementById("grid");
+let cells = [];
+let dragged = null;
+let lock = false;
+
+/* =========================
+   🎲 RANDOM
+========================= */
+
+function rand(){
+return candies[Math.floor(Math.random()*candies.length)];
+}
+
+/* =========================
+   🧱 CREATE BOARD
+========================= */
+
+function create(){
+grid.innerHTML="";
+cells=[];
+
+for(let i=0;i<size*size;i++){
+let c=document.createElement("div");
+c.className="cell";
+c.textContent=rand();
+
+c.addEventListener("pointerdown",()=>{
+if(lock) return;
+dragged=c;
+c.style.transform="scale(1.2)";
+});
+
+c.addEventListener("pointerup",(e)=>{
+c.style.transform="scale(1)";
+let t=document.elementFromPoint(e.clientX,e.clientY);
+if(!t||!t.classList.contains("cell")) return;
+swap(dragged,t);
+dragged=null;
+});
+
+grid.appendChild(c);
+cells.push(c);
+}
+
+update();
+auto();
+}
+
+/* =========================
+   🔄 SWAP
+========================= */
+
+function swap(a,b){
+
+let i1=cells.indexOf(a);
+let i2=cells.indexOf(b);
+
+let valid=[i1-1,i1+1,i1-size,i1+size];
+if(!valid.includes(i2)) return;
+
+let temp=a.textContent;
+a.textContent=b.textContent;
+b.textContent=temp;
+
+moves--;
+lock=true;
+
+setTimeout(()=>{
+if(!check()){
+let t=a.textContent;
+a.textContent=b.textContent;
+b.textContent=t;
+}
+lock=false;
+win();
+gameOver();
+},120);
+}
+
+/* =========================
+   💥 CHECK MATCHES
+========================= */
+
+function check(){
+
+let found=false;
+let matched=[];
+
+/* horizontal */
+for(let i=0;i<cells.length;i++){
+if(i%size<=size-3){
+let a=cells[i],b=cells[i+1],c=cells[i+2];
+if(a.textContent&&a.textContent===b.textContent&&b.textContent===c.textContent){
+matched.push(a,b,c);
+}
+}
+}
+
+/* vertical */
+for(let i=0;i<cells.length-size*2;i++){
+let a=cells[i],b=cells[i+size],c=cells[i+size*2];
+if(a.textContent&&a.textContent===b.textContent&&b.textContent===c.textContent){
+matched.push(a,b,c);
+}
+}
+
+if(matched.length>0){
+
+combo++;
+
+matched.forEach(c=>{
+explode(c);
+c.classList.add("pop");
+setTimeout(()=>c.textContent="",120);
+});
+
+score += matched.length * 10 * combo;
+
+found=true;
+update();
+setTimeout(gravity,150);
+}
+
+return found;
+}
+
+/* =========================
+   💥 PARTICLES
+========================= */
+
+function explode(el){
+for(let i=0;i<6;i++){
+let p=document.createElement("div");
+p.className="particle";
+
+let r=el.getBoundingClientRect();
+
+p.style.left=r.left+"px";
+p.style.top=r.top+"px";
+
+p.style.setProperty("--x",(Math.random()*80-40)+"px");
+p.style.setProperty("--y",(Math.random()*80-40)+"px");
+
+document.body.appendChild(p);
+setTimeout(()=>p.remove(),500);
+}
+}
+
+/* =========================
+   ⬇️ GRAVITY
+========================= */
+
+function gravity(){
+
+for(let c=0;c<size;c++){
+for(let r=size-1;r>=0;r--){
+let i=r*size+c;
+
+if(cells[i].textContent==""){
+
+for(let k=r-1;k>=0;k--){
+let j=k*size+c;
+
+if(cells[j].textContent!=""){
+cells[i].textContent=cells[j].textContent;
+cells[j].textContent="";
+break;
+}
+}
+}
+}
+}
+
+for(let i=0;i<cells.length;i++){
+if(cells[i].textContent=="") cells[i].textContent=rand();
+}
+
+setTimeout(()=>{
+combo=1;
+check();
+update();
+},120);
+}
+
+/* =========================
+   🔥 AUTO MATCH
+========================= */
+
+function auto(){
+if(!lock){
+check();
+}
+setTimeout(auto,1400);
+}
+
+/* =========================
+   🏆 LEVEL SYSTEM
+========================= */
+
+function win(){
+if(score>=target){
+
+setTimeout(()=>{
+
+level++;
+localStorage.setItem("level",level);
+
+data=getLevelData(level);
+
+score=0;
+combo=1;
+moves=data.moves;
+target=data.target;
+
+alert("🏆 Level "+level);
+
+create();
+
+},300);
+}
+}
+
+/* =========================
+   ❌ GAME OVER
+========================= */
+
+function gameOver(){
+if(moves<=0 && score<target){
+
+setTimeout(()=>{
+
+alert("❌ Game Over!");
+
+score=0;
+combo=1;
+
+data=getLevelData(level);
+moves=data.moves;
+
+create();
+
+},300);
+}
+}
+
+/* =========================
+   📊 UI
+========================= */
+
+function update(){
+document.getElementById("score").textContent=score;
+document.getElementById("level").textContent=level;
+document.getElementById("target").textContent=target;
+document.getElementById("moves").textContent=moves;
+document.getElementById("combo").textContent=combo;
+}
+
+/* =========================
+   🚀 START
+========================= */
+
+create();
+
+</script>
+
+</body>
+</html>

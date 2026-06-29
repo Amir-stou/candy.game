@@ -1,0 +1,39 @@
+window.onload = function () {
+
+const panel = document.getElementById("panel");
+
+function show(text){
+panel.innerHTML = text + "<br><br><button onclick='closePanel()'>Close</button>";
+panel.classList.remove("hidden");
+}
+
+window.closePanel = function(){
+panel.classList.add("hidden");
+}
+
+// ▶ PLAY
+document.getElementById("play").onclick = function(){
+window.location.href = "game.html";
+};
+
+// 🗺 LEVELS
+document.getElementById("levels").onclick = function(){
+show("🏆 LEVEL: 1<br>Next: Level 2<br>Progress: 0%");
+};
+
+// ⚙ SETTINGS
+document.getElementById("settings").onclick = function(){
+show("⚙ SETTINGS<br>Sound: ON<br>Music: ON");
+};
+
+// 🛒 SHOP
+document.getElementById("shop").onclick = function(){
+show("🛒 SHOP<br>+5 Moves = 100 coins<br>+1 Life = 200 coins");
+};
+
+// 🚪 EXIT
+document.getElementById("exit").onclick = function(){
+show("🚪 Are you sure you want to exit?");
+};
+
+};

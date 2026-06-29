@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Candy Star</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="menu">
+
+<h1>🍬 CANDY STAR</h1>
+
+<button id="play">▶ PLAY</button>
+<button id="levels">🗺 LEVELS</button>
+<button id="shop">🛒 SHOP</button>
+<button id="settings">⚙ SETTINGS</button>
+<button id="exit">🚪 EXIT</button>
+
+</div>
+
+<!-- 🪟 نوافذ -->
+<div id="panel" class="panel hidden"></div>
+
+<script src="script.js"></script>
+</body>
+</html>
